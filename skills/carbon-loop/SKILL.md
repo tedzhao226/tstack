@@ -1,15 +1,16 @@
 ---
-name: sol-loop
-description: Use when the user says "sol loop".
+name: carbon-loop
+description: Review a change with Gemini 4 Carbon in a loop until both agents agree. Use only when the user names `carbon-loop`.
+disable-model-invocation: true
 ---
 
-# sol-loop
+# carbon-loop
 
 This is a workflow for making your code changes more correct before (or
-sometimes after) filing a pull request. tl;dr - use OpenAI's GPT Sol to review
-your code in a loop.
+sometimes after) filing a pull request. tl;dr - use Gemini 4 Carbon ("Carbon") to
+review your code in a loop.
 
-Make the most minimal possible changes to appease the Sol reviewers. Be careful
+Make the most minimal possible changes to appease the Carbon reviewers. Be careful
 of scope creep and don't be scared to push back.
 
 ## Budget
@@ -21,7 +22,7 @@ of scope creep and don't be scared to push back.
   the user asks.
 - Stop early if a round returns only nits. Declined nits, comment/doc/format-only
   fixes, and deleting or trimming low-value tests need no new round.
-- One reviewer only. Sol must not start subagents or reviewers.
+- One reviewer only. Carbon starts no subagents or reviewers.
 - Keep a ledger: id, severity, outcome, usage if returned. Never guess it.
 
 ## 1. Scope
@@ -43,27 +44,33 @@ Use one diff command all rounds. State intent and out-of-scope in 1-2
 sentences. Run covering checks. Do not send code this change breaks. Note
 missing or pre-failing checks in the brief.
 
-## 2. Start Sol
+## 2. Start Carbon
 
-In T3, call `orchestrator_capabilities`. Pick the latest Sol unless the user
-named a version. Do not hardcode an ID. Record provider, model, and effort
-only if exposed. Use `delegate_task` every round (`role: "review"`,
-`mode: "async"`). Save `taskId`. New `clientRequestId` per round.
-`childThreadId` is storage, not the next target. Do not use
+In T3, call `orchestrator_capabilities` and search for "carbon" to confirm the
+model. Use `delegate_task` every round with `role: "review"`, `mode: "async"`,
+and `target: {providerInstanceId: "antigravity", model: "gemini-4-carbon",
+options: {thought_level: "high"}}`. Save `taskId`. New `clientRequestId` per
+round. `childThreadId` is storage, not the next target. Do not use
 `t3_thread_send`, `create_threads`, or `t3_thread_launch` for review.
 
-If T3 tools are not listed, try one direct capability call. Outside T3, use
-a native Sol subagent and keep its ID. In Claude Code, use a custom subagent
-only if it is set up to run Sol. If no route runs Sol, report the blocker. Do
-not substitute a model.
+If T3 tools are not listed, try one direct capability call. Outside T3, write
+the brief to a file. Then run this from the repo root in the background:
+
+```bash
+command agy --dangerously-skip-permissions --sandbox --mode plan --model gemini-4-carbon-high --print-timeout 900s -p "$(cat <brief>)"
+```
+
+Each round is a fresh run that carries the ledger in its brief. If the sandbox
+blocks git, put the diff in the brief file. If no route runs Carbon, report the
+blocker. Do not substitute a model.
 
 Do not edit scoped files while review runs. Wait for the notice. Do not
 poll or start a second reviewer. Timeout, error, or no reply is not
 approval. On failure, cancel, verify stop, restart with the ledger.
 
-Round 1 brief (T3 children get no history):
+Round 1 brief (T3 children and agy runs get no history):
 
-```
+```text
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
 Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope> Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked).
@@ -83,14 +90,15 @@ S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
 ## 3. Answer findings
 
 Check each finding and severity yourself. Another path, rare case, small
-cost, or a bare "add a test" ask that does not clear the repo's testing bar
-is a nit, whatever label it came with.
+cost, or a bare "add a test" ask when the user did not ask for tests is a
+nit, whatever label it came with.
 
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
   helper, or option. Fix the case that happened and prove the fix (repro,
-  throwaway test, or runtime check). Commit a permanent test only if it
-  clears the repo's testing bar; delete throwaway repro tests after
-  verifying. Never add tests to satisfy a nit or optional suggestion.
+  throwaway test, or runtime check). Delete a temporary test before you
+  commit. Commit a permanent test only when the user asked for tests. Then
+  read `../testing/SKILL.md` if it is installed. Never add tests to satisfy
+  a nit or optional suggestion.
 - Disagree: say why, with evidence (file:line, test, output).
 - Out of scope or nit: decline in one line. List as follow-up.
 
@@ -101,9 +109,9 @@ review grew the diff, cut first. Do not agree just to end the loop.
 
 Start one only if budget remains and a blocker or should is open, behavior code
 changed, or approval does not cover the current behavior diff. Use a fresh
-`delegate_task` in T3, or follow up the saved native ID. Send the round 1 brief,
+`delegate_task` in T3, or a fresh agy run outside T3. Send the round 1 brief,
 the ledger (`fixed:` / `disagree:` / `declined:` + evidence), the same base
-diff, and the change since last round. Tell Sol: open ids and changed code only.
+diff, and the change since last round. Tell Carbon: open ids and changed code only.
 Mark each old id `resolved` or `still open: <reason>`.
 
 ## 5. Stop and ship
@@ -114,12 +122,8 @@ or budget ends. Show both sides in 2-3 lines each. The user decides.
 Budget end is not approval.
 
 Do not push during the loop. Push after agreement only if the user asked
-to push, ship, or update the PR. If you push to a PR, add above the model
-blurb:
+to push, ship, or update the PR.
 
-`Reviewed with sol-loop: <N> rounds with <model>. Sol verdict: approved`.
-
-Add `on <effort>` only if verified.
-
-Report: rounds, model, what Sol changed, diff size before/after, fixed and
-declined findings with reasons, usage if exposed (else say not), pushed or not.
+Report in the final reply: rounds, model, what Carbon changed, diff size
+before/after, fixed and declined findings with reasons, usage if exposed
+(else say not), pushed or not.

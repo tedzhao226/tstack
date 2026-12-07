@@ -1,12 +1,26 @@
 ---
 name: babysit-pr
-description: Monitor a pull request through review and CI. Use when the user asks to monitor, watch, or babysit a PR.
+description: Monitor a pull request through review and CI, and fix the real findings. Use only when the user names `babysit-pr`.
+disable-model-invocation: true
 ---
 
 # Babysit PR
 
 Many repos have AI review bots. They're helpful, even if they are not always
 right.
+
+This skill authorizes commits and pushes to this PR's branch only.
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are
+to be interpreted as described in BCP 14 (RFC 2119, RFC 8174) when, and only
+when, they appear in all capitals.
+
+You MUST NOT approve a deployment gate or an environment review, or start a
+production deploy. Ask when a merge to the default branch starts a production
+deploy. A deploy changes production, and only the user accepts that risk.
+
+For a GitHub Enterprise repo, set `GH_HOST` to its host before you run `gh` or
+`pr-wait`.
 
 ## Waiting
 
@@ -22,7 +36,7 @@ a check fails, the required checks pass, someone comments or reviews, or the
 branch conflicts.
 
 - **Only the thread that owns the PR watches it.** If you are a delegated
-  child task (a reviewer, a Sol round, any `delegate_task` child), never call
+  child task (a reviewer, a Carbon round, any `delegate_task` child), never call
   `watch_pull_request`. The parent owns the PR. Do not watch PRs you are not
   working on.
 - **A wake is news, not a merge decision.** Check the merge gate yourself.
@@ -48,9 +62,9 @@ It prints one line per real event. It exits 0 when the `--until` condition is
 met or the PR merges, 1 when it needs you (a required check failed, conflicts,
 unresolved threads, PR closed), and 2 on bad input.
 
-- `ready` (default): required checks green, Greptile or Macroscope reviewed the
-  head, and no unresolved threads. Use this to babysit.
-- `green`: required checks only. Use it when the repo has no Greptile or
+- `green`: required checks only. Pass `--until green` by default.
+- `ready`: required checks green, Greptile or Macroscope reviewed the head,
+  and no unresolved threads. Use it only for a repo with Greptile or
   Macroscope.
 - `any-change`: exit on the first event.
 
@@ -87,8 +101,10 @@ CodeRabbit is advisory. Treat its findings like any other finding, but never
 wait for it and never hold a merge for it.
 
 If a review bot leaves feedback you believe is not worth addressing, reply with
-a written reason and resolve the comment. Use the `leaving-pr-comments` skill
-for every comment posted on the user's behalf.
+a written reason and resolve the comment. Write each reply with the `com`
+skill's issue-comment route when it is installed. Add no model or agent
+attribution. Check the comment for secrets before you post it. Resolve a thread
+only after GitHub returns the comment URL.
 
 Screenshots and videos help as well, when you have a way to upload them.
 
