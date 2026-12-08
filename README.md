@@ -12,7 +12,8 @@ The model does not start a skill on its own.
 
 | Skill | Invoke | What it does |
 | --- | --- | --- |
-| `ship-pr` | `ship-pr`, or `ship-pr merge` | Takes a change to a proven, reviewed PR that is ready to merge. With `merge`, it also merges the PR. |
+| `ship-pr` | `ship-pr`, `ship-pr merge`, `ship-pr carbon` | Takes a change to a proven, reviewed PR that is ready to merge. With `merge`, it also merges the PR. It reviews with `fable-loop`, or with `carbon-loop` when you pass `carbon`. |
+| `fable-loop` | `fable-loop` | Reviews a change with Claude Fable in a loop until both agents agree. |
 | `carbon-loop` | `carbon-loop` | Reviews a change with Gemini 4 Carbon in a loop until both agents agree. |
 | `review-council` | `review-council` | Gets review from Claude Opus, Claude Fable, and Gemini 4 Carbon, and loops until they agree. |
 | `babysit-pr` | `babysit-pr` | Watches a PR through CI and review bots, and fixes the real findings. |
@@ -37,7 +38,8 @@ The model does not start a skill on its own.
 A skill calls another skill by reading its `SKILL.md` from the sibling folder.
 Install the skills together.
 
-- `ship-pr` uses `carbon-loop` and `babysit-pr`.
+- `ship-pr` uses `fable-loop` (or `carbon-loop` with `carbon`) and `babysit-pr`.
+- `fable-loop` uses `carbon-loop`.
 - `resume-thread` uses `refresh-pr`.
 - `takeover` uses `refresh-pr` and `babysit-pr`.
 

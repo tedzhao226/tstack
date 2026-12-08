@@ -34,6 +34,9 @@ deploy. A deploy changes production, and only the user accepts that risk.
 The default mode stops at "ready to merge". The argument `merge` turns on the
 merge step (step 6).
 
+The review loop in step 3 is `fable-loop` by default. The argument `carbon`
+picks `carbon-loop` instead. The arguments combine, as in `ship-pr merge carbon`.
+
 ### No merging
 
 In the default mode, you may commit, push, rebase, fix conflicts, and use
@@ -98,8 +101,9 @@ one appears.
    smallest change that works. Fix the case that happened, not every case
    that could. If you are on the default branch, create a branch first.
 2. **Prove it.** Get proof for every change you made. See "Proof".
-3. **Get feedback.** Read `../carbon-loop/SKILL.md` and follow it to verify
-   changes.
+3. **Get feedback.** Read `../fable-loop/SKILL.md` and follow it to verify
+   changes. With the argument `carbon`, read `../carbon-loop/SKILL.md`
+   instead.
 4. **File the PR.** Rebase onto the latest default branch first. Write the PR
    with the `com` skill's PR route when it is installed, else with the `pr`
    skill. When neither is installed:
